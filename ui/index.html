@@ -464,12 +464,55 @@
       font-size: 0.8rem;
       font-weight: 800;
       letter-spacing: 0.05em;
-      text-transform: uppercase;
     }
     .conflict-card.HIGH .conflict-title { color: #991b1b; }
     .conflict-card.MEDIUM .conflict-title { color: #92400e; }
     .conflict-card.ok .conflict-title { color: #166534; }
     .conflict-desc { font-size: 0.95rem; font-weight: 600; color: #1e293b; margin-bottom: 0.75rem; }
+    .inline-evidence-grid {
+      display: grid;
+      grid-template-columns: 1fr auto 1fr;
+      gap: 0.75rem;
+      align-items: center;
+      margin-top: 0.85rem;
+      padding: 0.85rem;
+      background: #ffffff;
+      border: 1px solid rgba(0,0,0,0.08);
+      border-radius: 8px;
+    }
+    @media (max-width: 640px) {
+      .inline-evidence-grid { grid-template-columns: 1fr; }
+    }
+    .inline-ev-box {
+      font-size: 0.8rem;
+    }
+    .inline-ev-header {
+      font-weight: 700;
+      color: #334155;
+      margin-bottom: 0.25rem;
+      display: flex;
+      align-items: center;
+      gap: 0.35rem;
+    }
+    .inline-ev-quote {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.775rem;
+      background: #f8fafc;
+      padding: 0.4rem 0.6rem;
+      border-radius: 4px;
+      border: 1px solid #e2e8f0;
+      color: #1e293b;
+      word-break: break-word;
+    }
+    .inline-ev-vs {
+      font-weight: 800;
+      font-size: 0.75rem;
+      color: #dc2626;
+      text-align: center;
+      padding: 0.2rem 0.5rem;
+      background: #fee2e2;
+      border-radius: 9999px;
+    }
     
     .btn-inspect {
       background: #ffffff;
@@ -879,7 +922,7 @@
           <option value="kn-IN" selected>Kannada (ಕನ್ನಡ)</option>
           <option value="en-IN">English</option>
           <option value="hi-IN">Hindi (हिन्दी)</option>
-          <option value="mr-IN">Marathi (मರಾಠಿ)</option>
+          <option value="mr-IN">Marathi (মರಾಠಿ)</option>
           <option value="ta-IN">Tamil (தமிழ்)</option>
           <option value="te-IN">Telugu (తెలుగు)</option>
           <option value="gu-IN">Gujarati (ગુજરાતી)</option>
@@ -1294,25 +1337,44 @@
           // 2. Comparison Matrix Table (Judges Visualizer!)
           renderComparisonMatrix(docsForAnalysis, report.conflicts);
 
-          // 3. Render Conflict Cards with Dual-Diff Action
+          // 3. Render Conflict Cards with Inline Diff & Modal Action
           if (hasConflicts) {
+            window.activeConflicts = report.conflicts;
+            
             conflictsOut.innerHTML = `
               <div style="margin-bottom: 0.75rem; font-weight: 800; font-size: 1.05rem; color: #0f172a;">
                 🚨 Contradiction Breakdown & Evidence Visualizer
               </div>
-            ` + report.conflicts.map((c, idx) => `
-              <div class="conflict-card ${c.severity}">
-                <div class="conflict-header">
-                  <div class="conflict-title">⚠️ ${c.severity} CONFLICT · ${c.rule_id}</div>
-                  <button type="button" class="btn-inspect" onclick="openDualDiffModal(${idx})">
-                    ⚡ View Side-by-Side Scan Diff
-                  </button>
-                </div>
-                <div class="conflict-desc">${c.description}</div>
-              </div>
-            `).join("");
+            ` + report.conflicts.map((c, idx) => {
+              const evList = c.evidence || [];
+              const evA = evList[0] || { doc: (c.docs && c.docs[0]) || 'Doc A', label: 'Claim A', text: 'Value A' };
+              const evB = evList[1] || { doc: (c.docs && c.docs[1]) || 'Doc B', label: 'Claim B', text: 'Value B' };
 
-            window.activeConflicts = report.conflicts;
+              return `
+                <div class="conflict-card ${c.severity}">
+                  <div class="conflict-header">
+                    <div class="conflict-title">⚠️ ${c.severity} CONFLICT · ${c.rule_id}</div>
+                    <button type="button" class="btn-inspect" onclick="openDualDiffModal(${idx})">
+                      ⚡ Enlarge Scan Diff Modal
+                    </button>
+                  </div>
+                  <div class="conflict-desc">${c.description}</div>
+
+                  <!-- Direct Inline Evidence Comparison Box -->
+                  <div class="inline-evidence-grid">
+                    <div class="inline-ev-box">
+                      <div class="inline-ev-header">📄 ${evA.doc}</div>
+                      <div class="inline-ev-quote"><mark class="evidence-highlight">${evA.text}</mark></div>
+                    </div>
+                    <div class="inline-ev-vs">⚡ VS ⚡</div>
+                    <div class="inline-ev-box">
+                      <div class="inline-ev-header">📄 ${evB.doc}</div>
+                      <div class="inline-ev-quote"><mark class="evidence-highlight">${evB.text}</mark></div>
+                    </div>
+                  </div>
+                </div>
+              `;
+            }).join("");
           } else {
             conflictsOut.innerHTML = `
               <div class="conflict-card ok">
@@ -1322,7 +1384,7 @@
             `;
           }
         } catch (err) {
-          console.error(err);
+          console.error("Analysis error:", err);
         }
       }
 
@@ -1402,30 +1464,40 @@
 
     // Open Dual-Diff Side-by-Side Modal for Judges
     window.openDualDiffModal = function(conflictIndex) {
-      const conflict = window.activeConflicts[conflictIndex];
-      if (!conflict || !conflict.evidence || conflict.evidence.length < 2) return;
+      try {
+        console.log("Opening dual diff for conflict index:", conflictIndex);
+        const conflict = (window.activeConflicts && window.activeConflicts[conflictIndex]) || {};
+        const evList = conflict.evidence || [];
 
-      const evA = conflict.evidence[0];
-      const evB = conflict.evidence[1];
-      const docA = processedDocsCache[evA.doc] || {};
-      const docB = processedDocsCache[evB.doc] || {};
+        diffRuleTitle.textContent = `⚡ ${conflict.rule_id || 'CONTRADICTION'} (${conflict.severity || 'HIGH'} SEVERITY)`;
+        diffExplanationBanner.textContent = `Contradiction: ${conflict.description || 'Discrepancy detected across documents.'}`;
 
-      diffRuleTitle.textContent = `⚡ ${conflict.rule_id} (${conflict.severity} SEVERITY)`;
-      diffExplanationBanner.textContent = `Contradiction: ${conflict.description}`;
+        const evA = evList[0] || { doc: (conflict.docs && conflict.docs[0]) || 'Document A', label: 'Claim A', text: 'N/A' };
+        const evB = evList[1] || { doc: (conflict.docs && conflict.docs[1]) || 'Document B', label: 'Claim B', text: 'N/A' };
+        
+        const fnameA = evA.filename || evA.doc || 'doc_a.png';
+        const fnameB = evB.filename || evB.doc || 'doc_b.png';
 
-      // Doc A
-      diffDocNameA.textContent = `📄 ${evA.doc}`;
-      diffClaimA.textContent = evA.label || 'Extracted Claim';
-      diffScanImgA.src = docA.localPreviewUrl || (evA.session_id ? `/api/files/${evA.session_id}/${evA.filename}` : `/api/samples/${evA.filename}`);
-      diffQuoteA.innerHTML = `<strong>Quote in Scan:</strong><br/>${evA.text}`;
+        const docA = processedDocsCache[fnameA] || processedDocsCache[evA.doc] || {};
+        const docB = processedDocsCache[fnameB] || processedDocsCache[evB.doc] || {};
 
-      // Doc B
-      diffDocNameB.textContent = `📄 ${evB.doc}`;
-      diffClaimB.textContent = evB.label || 'Extracted Claim';
-      diffScanImgB.src = docB.localPreviewUrl || (evB.session_id ? `/api/files/${evB.session_id}/${evB.filename}` : `/api/samples/${evB.filename}`);
-      diffQuoteB.innerHTML = `<strong>Quote in Scan:</strong><br/>${evB.text}`;
+        // Doc A
+        diffDocNameA.textContent = `📄 ${fnameA}`;
+        diffClaimA.textContent = evA.label || 'Extracted Claim A';
+        diffScanImgA.src = docA.localPreviewUrl || docA.file_url || (evA.session_id ? `/api/files/${evA.session_id}/${fnameA}` : `/api/samples/${fnameA}`);
+        diffQuoteA.innerHTML = `<strong>Extracted Value / Quote:</strong><br/><mark class="evidence-highlight">${evA.text}</mark>`;
 
-      dualDiffModal.classList.add("active");
+        // Doc B
+        diffDocNameB.textContent = `📄 ${fnameB}`;
+        diffClaimB.textContent = evB.label || 'Extracted Claim B';
+        diffScanImgB.src = docB.localPreviewUrl || docB.file_url || (evB.session_id ? `/api/files/${evB.session_id}/${fnameB}` : `/api/samples/${fnameB}`);
+        diffQuoteB.innerHTML = `<strong>Extracted Value / Quote:</strong><br/><mark class="evidence-highlight">${evB.text}</mark>`;
+
+        dualDiffModal.classList.add("active");
+      } catch (err) {
+        console.error("Error opening dual diff modal:", err);
+        alert("Could not open diff modal: " + err.message);
+      }
     };
 
     // Open Document Inspector Modal
