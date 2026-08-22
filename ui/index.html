@@ -3,62 +3,245 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>BhuMilan</title>
+  <title>BhuMilan — Land Record Conflict Detector</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
   <style>
-    :root { --ink: #1c1917; --muted: #57534e; --line: #e7e5e4; --bg: #fafaf9; --card: #fff; --go: #166534; }
-    * { box-sizing: border-box; }
-    body { margin: 0; font: 16px/1.45 system-ui, sans-serif; color: var(--ink); background: var(--bg); }
-    main { max-width: 720px; margin: 0 auto; padding: 2rem 1.25rem 4rem; }
-    h1 { font-size: 1.5rem; margin: 0 0 .25rem; letter-spacing: -.02em; }
-    p.lead { color: var(--muted); margin: 0 0 1.5rem; }
-    .card { background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 1rem; margin-bottom: 1rem; }
-    label { display: block; font-size: .85rem; color: var(--muted); margin-bottom: .35rem; }
-    select, button { font: inherit; }
-    select { width: 100%; padding: .45rem .5rem; border: 1px solid var(--line); border-radius: 6px; background: #fff; }
-    #drop { border: 1.5px dashed #a8a29e; border-radius: 8px; padding: 1.5rem; text-align: center; color: var(--muted); cursor: pointer; }
-    #drop.over { border-color: var(--go); background: #f0fdf4; }
-    #list { margin: .75rem 0 0; padding: 0; list-style: none; font-size: .9rem; }
-    button { background: var(--go); color: #fff; border: 0; border-radius: 6px; padding: .6rem 1rem; cursor: pointer; width: 100%; margin-top: .75rem; }
-    button:disabled { opacity: .5; cursor: not-allowed; }
-    .err { color: #991b1b; font-size: .9rem; }
-    .doc h2 { font-size: 1rem; margin: 0 0 .5rem; }
-    .doc pre { white-space: pre-wrap; font: 14px/1.4 ui-monospace, monospace; margin: 0; }
-    .fields { font-size: .9rem; color: var(--muted); margin: 0 0 .5rem; }
-    .HIGH { border-left: 4px solid #991b1b; }
-    .MEDIUM { border-left: 4px solid #b45309; }
-    .LOW { border-left: 4px solid #78716c; }
-    .ok { border-left: 4px solid var(--go); }
-    .sev { font-size: .75rem; font-weight: 600; letter-spacing: .04em; }
+    :root {
+      --ink: #0f172a;
+      --muted: #64748b;
+      --line: #e2e8f0;
+      --bg: #f8fafc;
+      --card: #ffffff;
+      --primary: #15803d;
+      --primary-hover: #166534;
+      --primary-light: #f0fdf4;
+      --danger: #dc2626;
+      --danger-light: #fef2f2;
+      --warning: #d97706;
+      --warning-light: #fffbeb;
+      --radius: 10px;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+      color: var(--ink);
+      background: var(--bg);
+      line-height: 1.5;
+      padding: 2.5rem 1rem;
+    }
+    main { max-width: 760px; margin: 0 auto; }
+    .header { margin-bottom: 2rem; }
+    .header h1 {
+      font-size: 1.85rem;
+      font-weight: 700;
+      color: #0f172a;
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+      letter-spacing: -0.025em;
+    }
+    .badge {
+      font-size: 0.725rem;
+      font-weight: 600;
+      padding: 0.2rem 0.55rem;
+      border-radius: 9999px;
+      background: #e0e7ff;
+      color: #3730a3;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+    }
+    .header p { color: var(--muted); margin-top: 0.4rem; font-size: 1rem; }
+    .card {
+      background: var(--card);
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      padding: 1.35rem;
+      margin-bottom: 1.25rem;
+      box-shadow: 0 1px 3px rgba(0,0,0,0.03);
+    }
+    .demo-banner {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      background: #f0fdf4;
+      border: 1px solid #bbf7d0;
+      padding: 0.85rem 1.15rem;
+      border-radius: 8px;
+      margin-bottom: 1.25rem;
+      font-size: 0.9rem;
+    }
+    .btn-secondary {
+      background: #ffffff;
+      color: #166534;
+      border: 1px solid #86efac;
+      padding: 0.45rem 0.85rem;
+      font-size: 0.85rem;
+      font-weight: 600;
+      border-radius: 6px;
+      cursor: pointer;
+      transition: all 0.15s;
+    }
+    .btn-secondary:hover { background: #dcfce7; border-color: #4ade80; }
+    label { display: block; font-size: 0.825rem; font-weight: 600; color: #475569; margin-bottom: 0.4rem; }
+    select {
+      width: 100%;
+      padding: 0.55rem 0.75rem;
+      border: 1px solid var(--line);
+      border-radius: 6px;
+      font-family: inherit;
+      font-size: 0.925rem;
+      color: var(--ink);
+      background: #fff;
+      outline: none;
+    }
+    select:focus { border-color: var(--primary); }
+    #drop {
+      border: 2px dashed #cbd5e1;
+      border-radius: 8px;
+      padding: 2rem 1rem;
+      text-align: center;
+      color: var(--muted);
+      cursor: pointer;
+      margin-top: 1rem;
+      transition: all 0.2s;
+    }
+    #drop:hover, #drop.over {
+      border-color: var(--primary);
+      background: var(--primary-light);
+      color: var(--primary-hover);
+    }
+    #list { margin: 1rem 0 0; padding-left: 1.25rem; font-size: 0.9rem; color: #334155; }
+    #list li { margin-bottom: 0.25rem; }
+    .btn-primary {
+      background: var(--primary);
+      color: #ffffff;
+      border: none;
+      border-radius: 6px;
+      padding: 0.75rem 1.25rem;
+      font-size: 0.95rem;
+      font-weight: 600;
+      font-family: inherit;
+      cursor: pointer;
+      width: 100%;
+      margin-top: 1rem;
+      transition: background 0.15s;
+    }
+    .btn-primary:hover:not(:disabled) { background: var(--primary-hover); }
+    .btn-primary:disabled { opacity: 0.55; cursor: not-allowed; }
+    .err { color: var(--danger); font-size: 0.875rem; margin-top: 0.75rem; }
+    .conflict-card {
+      border-radius: 8px;
+      padding: 1rem 1.25rem;
+      margin-bottom: 1rem;
+      border-left: 5px solid;
+    }
+    .conflict-card.HIGH {
+      background: var(--danger-light);
+      border-left-color: var(--danger);
+      color: #991b1b;
+    }
+    .conflict-card.MEDIUM {
+      background: var(--warning-light);
+      border-left-color: var(--warning);
+      color: #92400e;
+    }
+    .conflict-card.ok {
+      background: var(--primary-light);
+      border-left-color: var(--primary);
+      color: #166534;
+    }
+    .conflict-title {
+      font-size: 0.8rem;
+      font-weight: 700;
+      letter-spacing: 0.05em;
+      text-transform: uppercase;
+      margin-bottom: 0.25rem;
+    }
+    .conflict-desc { font-size: 0.95rem; font-weight: 500; }
+    .doc-card {
+      background: var(--card);
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      padding: 1.25rem;
+      margin-bottom: 1rem;
+    }
+    .doc-card h2 { font-size: 1.05rem; font-weight: 600; margin-bottom: 0.5rem; color: #1e293b; }
+    .fields-tag-list {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.4rem;
+      margin-bottom: 0.85rem;
+    }
+    .field-tag {
+      background: #f1f5f9;
+      border: 1px solid #e2e8f0;
+      color: #334155;
+      font-size: 0.775rem;
+      font-weight: 500;
+      padding: 0.2rem 0.5rem;
+      border-radius: 4px;
+    }
+    .ocr-preview {
+      background: #f8fafc;
+      border: 1px solid #e2e8f0;
+      border-radius: 6px;
+      padding: 0.85rem;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.85rem;
+      white-space: pre-wrap;
+      color: #334155;
+      max-height: 250px;
+      overflow-y: auto;
+    }
   </style>
 </head>
 <body>
   <main>
-    <h1>BhuMilan</h1>
-    <p class="lead">Upload every paper for one plot. We read them and flag contradictions.</p>
+    <div class="header">
+      <h1>BhuMilan <span class="badge">Prototype v1</span></h1>
+      <p>Automated land-record verification and cross-document contradiction detector.</p>
+    </div>
+
+    <div class="demo-banner">
+      <div>
+        <strong>Need a quick test?</strong> Load the planted 1.00 acre vs 0.94 acre sample pair.
+      </div>
+      <button type="button" class="btn-secondary" id="btn-load-demo">Load Demo Pair</button>
+    </div>
 
     <div class="card">
-      <label for="lang">Document language</label>
+      <label for="lang">Document OCR Language</label>
       <select id="lang">
         <option value="en-IN">English</option>
-        <option value="hi-IN">Hindi</option>
-        <option value="kn-IN">Kannada</option>
-        <option value="mr-IN">Marathi</option>
-        <option value="ta-IN">Tamil</option>
-        <option value="te-IN">Telugu</option>
-        <option value="gu-IN">Gujarati</option>
-        <option value="bn-IN">Bengali</option>
-        <option value="ml-IN">Malayalam</option>
-        <option value="pa-IN">Punjabi</option>
-        <option value="od-IN">Odia</option>
+        <option value="hi-IN">Hindi (हिन्दी)</option>
+        <option value="kn-IN">Kannada (ಕನ್ನಡ)</option>
+        <option value="mr-IN">Marathi (मराठी)</option>
+        <option value="ta-IN">Tamil (தமிழ்)</option>
+        <option value="te-IN">Telugu (తెలుగు)</option>
+        <option value="gu-IN">Gujarati (ગુજરાતી)</option>
+        <option value="bn-IN">Bengali (বাংলা)</option>
+        <option value="ml-IN">Malayalam (മലയാളം)</option>
+        <option value="pa-IN">Punjabi (ਪੰਜਾਬੀ)</option>
+        <option value="od-IN">Odia (ଓଡ଼ିଆ)</option>
       </select>
-      <p id="drop" style="margin-top:1rem">Drop PDF / JPG / PNG here, or click to choose</p>
+
+      <div id="drop">
+        <p style="font-weight: 500; font-size: 0.95rem; margin-bottom: 0.25rem;">Drop document files here or click to browse</p>
+        <p style="font-size: 0.8rem; color: #94a3b8;">Supports PDF, PNG, JPG (Sale Deed, RTC / Pahani, Mutation, Court Orders)</p>
+      </div>
       <input id="files" type="file" accept=".pdf,.png,.jpg,.jpeg" multiple hidden />
+
       <ul id="list"></ul>
-      <button id="go" type="button" disabled>Read documents</button>
+      <button id="go" class="btn-primary" type="button" disabled>Read Documents & Detect Conflicts</button>
       <p id="msg" class="err" hidden></p>
     </div>
+
+    <div id="conflicts-out"></div>
     <div id="out"></div>
   </main>
+
   <script>
     const drop = document.getElementById("drop");
     const input = document.getElementById("files");
@@ -66,12 +249,15 @@
     const go = document.getElementById("go");
     const msg = document.getElementById("msg");
     const out = document.getElementById("out");
+    const conflictsOut = document.getElementById("conflicts-out");
+    const btnDemo = document.getElementById("btn-load-demo");
     let picked = [];
 
-    function show() {
-      list.innerHTML = picked.map(f => `<li>${f.name}</li>`).join("");
+    function updateList() {
+      list.innerHTML = picked.map(f => `<li><strong>${f.name}</strong> (${(f.size/1024).toFixed(1)} KB)</li>`).join("");
       go.disabled = !picked.length;
     }
+
     drop.onclick = () => input.click();
     drop.ondragover = e => { e.preventDefault(); drop.classList.add("over"); };
     drop.ondragleave = () => drop.classList.remove("over");
@@ -79,50 +265,120 @@
       e.preventDefault();
       drop.classList.remove("over");
       picked = [...e.dataTransfer.files];
-      show();
+      updateList();
     };
-    input.onchange = () => { picked = [...input.files]; show(); };
+    input.onchange = () => { picked = [...input.files]; updateList(); };
+
+    btnDemo.onclick = async () => {
+      btnDemo.disabled = true;
+      btnDemo.textContent = "Loading samples...";
+      try {
+        const resDeed = await fetch('/api/samples/test_deed.png');
+        const blobDeed = await resDeed.blob();
+        const fileDeed = new File([blobDeed], "test_deed.png", { type: "image/png" });
+
+        const resRtc = await fetch('/api/samples/test_rtc.png');
+        const blobRtc = await resRtc.blob();
+        const fileRtc = new File([blobRtc], "test_rtc.png", { type: "image/png" });
+
+        picked = [fileDeed, fileRtc];
+        updateList();
+        btnDemo.textContent = "Samples Loaded ✓";
+      } catch (err) {
+        btnDemo.textContent = "Failed to load";
+        alert("Could not load sample files: " + err.message);
+      } finally {
+        setTimeout(() => {
+          btnDemo.disabled = false;
+          btnDemo.textContent = "Load Demo Pair";
+        }, 3000);
+      }
+    };
 
     go.onclick = async () => {
       msg.hidden = true;
       out.innerHTML = "";
+      conflictsOut.innerHTML = "";
       go.disabled = true;
+      go.textContent = "Processing OCR & Extracting Records...";
+
       const lang = document.getElementById("lang").value;
       const docs = [];
+
       for (const f of picked) {
         const card = document.createElement("div");
-        card.className = "card doc";
-        card.innerHTML = `<h2>${f.name}</h2><p>Reading…</p>`;
+        card.className = "doc-card";
+        card.innerHTML = `<h2>${f.name}</h2><p style="color: var(--muted); font-size: 0.9rem;">Running Sarvam Document AI OCR...</p>`;
         out.appendChild(card);
+
         const body = new FormData();
         body.append("file", f);
         body.append("language", lang);
+
         try {
           const r = await fetch("/api/ocr", { method: "POST", body });
           const d = await r.json();
           if (!r.ok) throw new Error(d.detail || r.statusText);
+
           docs.push({ filename: d.filename, text: d.text });
           const fl = d.fields || {};
-          card.innerHTML = `<h2>${d.filename}</h2><p class="fields">${[fl.doc_type, fl.survey_no, fl.village, fl.area_raw, fl.owner].filter(Boolean).join(" · ")}</p><pre>${d.text}</pre>`;
+
+          const tags = [
+            fl.doc_type ? `Type: ${fl.doc_type.toUpperCase()}` : null,
+            fl.survey_no ? `Survey No: ${fl.survey_no}` : null,
+            fl.village ? `Village: ${fl.village}` : null,
+            fl.district ? `District: ${fl.district}` : null,
+            fl.area_raw ? `Area: ${fl.area_raw}` : null,
+            fl.owner ? `Owner: ${fl.owner}` : null,
+          ].filter(Boolean);
+
+          card.innerHTML = `
+            <h2>${d.filename}</h2>
+            <div class="fields-tag-list">
+              ${tags.map(t => `<span class="field-tag">${t}</span>`).join("")}
+            </div>
+            <div class="ocr-preview">${d.text}</div>
+          `;
         } catch (e) {
           card.innerHTML = `<h2>${f.name}</h2><p class="err">${e.message}</p>`;
           msg.textContent = e.message;
           msg.hidden = false;
         }
       }
+
       if (docs.length >= 2) {
-        const r = await fetch("/api/analyze", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ docs }) });
-        const d = await r.json();
-        const box = document.createElement("div");
-        if (d.conflicts && d.conflicts.length) {
-          box.innerHTML = d.conflicts.map(c => `<div class="card ${c.severity}"><div class="sev">${c.severity} · ${c.rule_id}</div><p>${c.description}</p></div>`).join("");
-        } else {
-          box.innerHTML = `<div class="card ok"><div class="sev">OK</div><p>No contradictions found in these documents.</p></div>`;
+        try {
+          const r = await fetch("/api/analyze", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ docs })
+          });
+          const d = await r.json();
+
+          if (d.conflicts && d.conflicts.length > 0) {
+            conflictsOut.innerHTML = d.conflicts.map(c => `
+              <div class="conflict-card ${c.severity}">
+                <div class="conflict-title">⚠️ ${c.severity} CONFLICT DETECTED · ${c.rule_id}</div>
+                <div class="conflict-desc">${c.description}</div>
+              </div>
+            `).join("");
+          } else {
+            conflictsOut.innerHTML = `
+              <div class="conflict-card ok">
+                <div class="conflict-title">✓ VERIFIED CONSISTENT</div>
+                <div class="conflict-desc">No contradictions detected across uploaded documents.</div>
+              </div>
+            `;
+          }
+        } catch (err) {
+          console.error(err);
         }
-        out.prepend(box);
       }
+
       go.disabled = !picked.length;
+      go.textContent = "Read Documents & Detect Conflicts";
     };
   </script>
 </body>
 </html>
+

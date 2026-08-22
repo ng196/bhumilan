@@ -209,6 +209,21 @@ def analyze(body: AnalyzeIn):
     return {"docs": docs, "conflicts": flag(docs)}
 
 
+@app.get("/api/samples")
+def get_samples():
+    s_dir = Path(__file__).parent / "samples"
+    files = [f.name for f in s_dir.iterdir() if f.is_file() and f.name != ".gitkeep"]
+    return {"samples": files}
+
+
+@app.get("/api/samples/{filename}")
+def get_sample_file(filename: str):
+    s_file = Path(__file__).parent / "samples" / filename
+    if not s_file.exists():
+        raise HTTPException(404, detail="Sample not found")
+    return FileResponse(s_file)
+
+
 if __name__ == "__main__":
     import uvicorn
 
