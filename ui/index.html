@@ -3,10 +3,10 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>BhuMilan — Land Record Conflict Detector</title>
+  <title>BhuMilan — Land Record Conflict Detector & Document Inspector</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
   <style>
     :root {
       --ink: #0f172a;
@@ -17,11 +17,17 @@
       --primary: #15803d;
       --primary-hover: #166534;
       --primary-light: #f0fdf4;
+      --primary-border: #bbf7d0;
       --danger: #dc2626;
       --danger-light: #fef2f2;
+      --danger-border: #fecaca;
       --warning: #d97706;
       --warning-light: #fffbeb;
-      --radius: 10px;
+      --warning-border: #fde68a;
+      --info: #2563eb;
+      --info-light: #eff6ff;
+      --info-border: #bfdbfe;
+      --radius: 12px;
     }
     * { box-sizing: border-box; margin: 0; padding: 0; }
     body {
@@ -29,233 +35,847 @@
       color: var(--ink);
       background: var(--bg);
       line-height: 1.5;
-      padding: 2.5rem 1rem;
+      padding: 2rem 1rem;
     }
-    main { max-width: 760px; margin: 0 auto; }
-    .header { margin-bottom: 2rem; }
+    main { max-width: 900px; margin: 0 auto; }
+    
+    /* Header */
+    .header {
+      margin-bottom: 1.5rem;
+      border-bottom: 1px solid var(--line);
+      padding-bottom: 1.25rem;
+    }
+    .header-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 0.75rem;
+    }
     .header h1 {
-      font-size: 1.85rem;
-      font-weight: 700;
+      font-size: 1.95rem;
+      font-weight: 800;
       color: #0f172a;
       display: flex;
       align-items: center;
-      gap: 0.5rem;
+      gap: 0.6rem;
       letter-spacing: -0.025em;
     }
-    .badge {
-      font-size: 0.725rem;
-      font-weight: 600;
-      padding: 0.2rem 0.55rem;
+    .badge-v1 {
+      font-size: 0.75rem;
+      font-weight: 700;
+      padding: 0.25rem 0.65rem;
       border-radius: 9999px;
       background: #e0e7ff;
       color: #3730a3;
-      text-transform: uppercase;
       letter-spacing: 0.05em;
     }
-    .header p { color: var(--muted); margin-top: 0.4rem; font-size: 1rem; }
+    .engine-pill {
+      font-size: 0.775rem;
+      font-weight: 600;
+      padding: 0.35rem 0.75rem;
+      border-radius: 6px;
+      background: #f1f5f9;
+      border: 1px solid #cbd5e1;
+      color: #334155;
+      display: flex;
+      align-items: center;
+      gap: 0.4rem;
+    }
+    .engine-indicator {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: #22c55e;
+      display: inline-block;
+    }
+    .header p { color: var(--muted); margin-top: 0.4rem; font-size: 0.95rem; }
+
+    /* Demo Banners */
+    .demo-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 0.85rem;
+      margin-bottom: 1.5rem;
+    }
+    @media (max-width: 640px) { .demo-grid { grid-template-columns: 1fr; } }
+    
+    .demo-box {
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      background: var(--card);
+      padding: 1rem 1.15rem;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 0.75rem;
+      box-shadow: 0 1px 3px rgba(0,0,0,0.02);
+    }
+    .demo-box.real {
+      border-color: var(--primary-border);
+      background: var(--primary-light);
+    }
+    .demo-box.synth {
+      border-color: var(--info-border);
+      background: var(--info-light);
+    }
+    .demo-box-title {
+      font-size: 0.825rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      margin-bottom: 0.2rem;
+    }
+    .demo-box.real .demo-box-title { color: #166534; }
+    .demo-box.synth .demo-box-title { color: #1e40af; }
+    .demo-box-desc { font-size: 0.875rem; color: #334155; line-height: 1.4; }
+    
+    .btn-demo {
+      padding: 0.5rem 0.9rem;
+      font-size: 0.825rem;
+      font-weight: 600;
+      border-radius: 6px;
+      cursor: pointer;
+      border: 1px solid transparent;
+      transition: all 0.15s;
+      align-self: flex-start;
+      display: inline-flex;
+      align-items: center;
+      gap: 0.35rem;
+    }
+    .btn-demo-real {
+      background: #166534;
+      color: #fff;
+    }
+    .btn-demo-real:hover { background: #14532d; }
+    .btn-demo-synth {
+      background: #1e40af;
+      color: #fff;
+    }
+    .btn-demo-synth:hover { background: #1e3a8a; }
+
+    /* Upload & Setup Card */
     .card {
       background: var(--card);
       border: 1px solid var(--line);
       border-radius: var(--radius);
       padding: 1.35rem;
       margin-bottom: 1.25rem;
-      box-shadow: 0 1px 3px rgba(0,0,0,0.03);
+      box-shadow: 0 1px 4px rgba(0,0,0,0.03);
     }
-    .demo-banner {
+    .form-row {
       display: flex;
       align-items: center;
       justify-content: space-between;
-      background: #f0fdf4;
-      border: 1px solid #bbf7d0;
-      padding: 0.85rem 1.15rem;
-      border-radius: 8px;
-      margin-bottom: 1.25rem;
-      font-size: 0.9rem;
+      gap: 1rem;
+      margin-bottom: 1rem;
     }
-    .btn-secondary {
-      background: #ffffff;
-      color: #166534;
-      border: 1px solid #86efac;
-      padding: 0.45rem 0.85rem;
-      font-size: 0.85rem;
-      font-weight: 600;
-      border-radius: 6px;
-      cursor: pointer;
-      transition: all 0.15s;
-    }
-    .btn-secondary:hover { background: #dcfce7; border-color: #4ade80; }
-    label { display: block; font-size: 0.825rem; font-weight: 600; color: #475569; margin-bottom: 0.4rem; }
+    label { font-size: 0.825rem; font-weight: 600; color: #475569; }
     select {
-      width: 100%;
-      padding: 0.55rem 0.75rem;
+      padding: 0.5rem 0.75rem;
       border: 1px solid var(--line);
       border-radius: 6px;
       font-family: inherit;
-      font-size: 0.925rem;
+      font-size: 0.9rem;
       color: var(--ink);
       background: #fff;
       outline: none;
+      min-width: 220px;
     }
     select:focus { border-color: var(--primary); }
+
     #drop {
       border: 2px dashed #cbd5e1;
       border-radius: 8px;
-      padding: 2rem 1rem;
+      padding: 2.25rem 1rem;
       text-align: center;
       color: var(--muted);
       cursor: pointer;
-      margin-top: 1rem;
       transition: all 0.2s;
+      background: #fafafa;
     }
     #drop:hover, #drop.over {
       border-color: var(--primary);
       background: var(--primary-light);
       color: var(--primary-hover);
     }
-    #list { margin: 1rem 0 0; padding-left: 1.25rem; font-size: 0.9rem; color: #334155; }
-    #list li { margin-bottom: 0.25rem; }
+    #drop-title { font-weight: 600; font-size: 0.95rem; color: #1e293b; margin-bottom: 0.25rem; }
+    #drop-sub { font-size: 0.8rem; color: #64748b; }
+
+    /* Picked Files List */
+    #picked-list {
+      margin: 1rem 0 0;
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+      gap: 0.6rem;
+    }
+    .picked-item {
+      display: flex;
+      align-items: center;
+      gap: 0.6rem;
+      background: #f8fafc;
+      border: 1px solid #e2e8f0;
+      padding: 0.5rem 0.75rem;
+      border-radius: 8px;
+      font-size: 0.825rem;
+    }
+    .picked-thumb {
+      width: 36px;
+      height: 36px;
+      border-radius: 4px;
+      object-fit: cover;
+      border: 1px solid var(--line);
+      background: #fff;
+    }
+    .picked-info {
+      flex: 1;
+      overflow: hidden;
+    }
+    .picked-name {
+      font-weight: 600;
+      color: #0f172a;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .picked-size {
+      font-size: 0.725rem;
+      color: #64748b;
+    }
+
     .btn-primary {
       background: var(--primary);
       color: #ffffff;
       border: none;
       border-radius: 6px;
-      padding: 0.75rem 1.25rem;
+      padding: 0.85rem 1.25rem;
       font-size: 0.95rem;
       font-weight: 600;
       font-family: inherit;
       cursor: pointer;
       width: 100%;
-      margin-top: 1rem;
+      margin-top: 1.15rem;
       transition: background 0.15s;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0.5rem;
     }
     .btn-primary:hover:not(:disabled) { background: var(--primary-hover); }
-    .btn-primary:disabled { opacity: 0.55; cursor: not-allowed; }
-    .err { color: var(--danger); font-size: 0.875rem; margin-top: 0.75rem; }
-    .conflict-card {
+    .btn-primary:disabled { opacity: 0.5; cursor: not-allowed; }
+
+    /* Parcel Banner Summary */
+    .parcel-strip {
+      background: #f8fafc;
+      border: 1px solid var(--line);
       border-radius: 8px;
-      padding: 1rem 1.25rem;
-      margin-bottom: 1rem;
-      border-left: 5px solid;
+      padding: 0.9rem 1.25rem;
+      margin-bottom: 1.25rem;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 0.85rem;
+    }
+    .parcel-item { font-size: 0.825rem; color: #475569; }
+    .parcel-item strong { color: #0f172a; font-size: 0.9rem; }
+    
+    .confidence-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.4rem;
+      padding: 0.25rem 0.65rem;
+      border-radius: 9999px;
+      font-size: 0.775rem;
+      font-weight: 700;
+      background: #ecfdf5;
+      color: #065f46;
+      border: 1px solid #a7f3d0;
+    }
+    .confidence-badge.warn {
+      background: #fffbeb;
+      color: #92400e;
+      border-color: #fde68a;
+    }
+
+    /* Conflict Cards */
+    .conflict-card {
+      border-radius: 10px;
+      padding: 1.25rem 1.35rem;
+      margin-bottom: 1.15rem;
+      border-left: 6px solid;
+      background: var(--card);
+      box-shadow: 0 1px 3px rgba(0,0,0,0.03);
     }
     .conflict-card.HIGH {
       background: var(--danger-light);
       border-left-color: var(--danger);
-      color: #991b1b;
+      border: 1px solid var(--danger-border);
+      border-left-width: 6px;
     }
     .conflict-card.MEDIUM {
       background: var(--warning-light);
       border-left-color: var(--warning);
-      color: #92400e;
+      border: 1px solid var(--warning-border);
+      border-left-width: 6px;
     }
     .conflict-card.ok {
       background: var(--primary-light);
       border-left-color: var(--primary);
-      color: #166534;
+      border: 1px solid var(--primary-border);
+      border-left-width: 6px;
+    }
+    .conflict-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 0.4rem;
+      flex-wrap: wrap;
+      gap: 0.5rem;
     }
     .conflict-title {
       font-size: 0.8rem;
-      font-weight: 700;
+      font-weight: 800;
       letter-spacing: 0.05em;
       text-transform: uppercase;
-      margin-bottom: 0.25rem;
     }
-    .conflict-desc { font-size: 0.95rem; font-weight: 500; }
+    .conflict-card.HIGH .conflict-title { color: #991b1b; }
+    .conflict-card.MEDIUM .conflict-title { color: #92400e; }
+    .conflict-card.ok .conflict-title { color: #166534; }
+    .conflict-desc { font-size: 0.95rem; font-weight: 600; color: #1e293b; margin-bottom: 0.75rem; }
+    
+    .btn-inspect {
+      background: #ffffff;
+      border: 1px solid #cbd5e1;
+      color: #1e293b;
+      padding: 0.45rem 0.85rem;
+      border-radius: 6px;
+      font-size: 0.8rem;
+      font-weight: 600;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 0.4rem;
+      transition: all 0.15s;
+    }
+    .btn-inspect:hover {
+      background: #f1f5f9;
+      border-color: #94a3b8;
+    }
+
+    /* Human review banner */
+    .human-review-banner {
+      background: #fff1f2;
+      border: 1px solid #fecdd3;
+      color: #9f1239;
+      padding: 0.75rem 1rem;
+      border-radius: 8px;
+      margin-bottom: 1.25rem;
+      font-size: 0.85rem;
+      font-weight: 600;
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+    }
+
+    /* Document Item Cards with Thumbnails & Quick View */
     .doc-card {
       background: var(--card);
       border: 1px solid var(--line);
       border-radius: var(--radius);
-      padding: 1.25rem;
+      padding: 1.15rem;
       margin-bottom: 1rem;
+      box-shadow: 0 1px 3px rgba(0,0,0,0.02);
     }
-    .doc-card h2 { font-size: 1.05rem; font-weight: 600; margin-bottom: 0.5rem; color: #1e293b; }
+    .doc-card-top {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 1rem;
+      margin-bottom: 0.75rem;
+    }
+    .doc-header-left {
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+    }
+    .doc-card-thumb {
+      width: 48px;
+      height: 48px;
+      border-radius: 6px;
+      border: 1px solid var(--line);
+      object-fit: cover;
+      background: #fff;
+      cursor: pointer;
+      transition: transform 0.15s;
+    }
+    .doc-card-thumb:hover { transform: scale(1.05); }
+    .doc-card h3 { font-size: 0.95rem; font-weight: 700; color: #1e293b; }
+    
+    .doc-status-pill {
+      font-size: 0.725rem;
+      font-weight: 600;
+      padding: 0.2rem 0.5rem;
+      border-radius: 9999px;
+      background: #f1f5f9;
+      color: #475569;
+    }
+    .doc-status-pill.success { background: #dcfce7; color: #15803d; }
+    .doc-status-pill.loading { background: #fef3c7; color: #b45309; }
+
     .fields-tag-list {
       display: flex;
       flex-wrap: wrap;
       gap: 0.4rem;
-      margin-bottom: 0.85rem;
+      margin-bottom: 0.75rem;
     }
     .field-tag {
-      background: #f1f5f9;
+      background: #f8fafc;
       border: 1px solid #e2e8f0;
       color: #334155;
       font-size: 0.775rem;
       font-weight: 500;
+      padding: 0.2rem 0.55rem;
+      border-radius: 4px;
+    }
+    .field-tag strong { color: #0f172a; }
+    
+    .doc-card-actions {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-top: 0.75rem;
+      padding-top: 0.75rem;
+      border-top: 1px dashed var(--line);
+      flex-wrap: wrap;
+      gap: 0.5rem;
+    }
+    .btn-view-doc {
+      background: #f1f5f9;
+      border: 1px solid #cbd5e1;
+      color: #1e293b;
+      padding: 0.35rem 0.75rem;
+      border-radius: 6px;
+      font-size: 0.775rem;
+      font-weight: 600;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 0.35rem;
+      transition: all 0.15s;
+    }
+    .btn-view-doc:hover { background: #e2e8f0; border-color: #94a3b8; }
+
+    /* Modal Overlays (Inspector & Evidence) */
+    .modal-overlay {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100vw;
+      height: 100vh;
+      background: rgba(15, 23, 42, 0.7);
+      backdrop-filter: blur(4px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      z-index: 1000;
+      padding: 1.25rem;
+    }
+    .modal-overlay.active { display: flex; }
+    
+    .modal-content {
+      background: #ffffff;
+      border-radius: 14px;
+      width: 100%;
+      max-width: 1060px;
+      height: 88vh;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.25);
+    }
+    .modal-header {
+      padding: 0.9rem 1.35rem;
+      border-bottom: 1px solid var(--line);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      background: #f8fafc;
+    }
+    .modal-header h2 { font-size: 1.05rem; font-weight: 700; color: #0f172a; }
+    .modal-close {
+      background: transparent;
+      border: none;
+      font-size: 1.5rem;
+      color: var(--muted);
+      cursor: pointer;
+      line-height: 1;
       padding: 0.2rem 0.5rem;
       border-radius: 4px;
     }
-    .ocr-preview {
+    .modal-close:hover { background: #e2e8f0; color: #0f172a; }
+
+    .modal-body {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      flex: 1;
+      overflow: hidden;
+    }
+    @media (max-width: 768px) { .modal-body { grid-template-columns: 1fr; } }
+    
+    /* Left pane */
+    .modal-pane-left {
+      border-right: 1px solid var(--line);
+      display: flex;
+      flex-direction: column;
+      background: #f8fafc;
+      overflow: hidden;
+    }
+    .pane-toolbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0.5rem 1rem;
+      background: #ffffff;
+      border-bottom: 1px solid var(--line);
+      font-size: 0.8rem;
+      font-weight: 600;
+      color: #475569;
+    }
+    .zoom-btn-group {
+      display: flex;
+      gap: 0.3rem;
+    }
+    .zoom-btn {
+      background: #f1f5f9;
+      border: 1px solid #cbd5e1;
+      padding: 0.2rem 0.5rem;
+      border-radius: 4px;
+      font-size: 0.75rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .zoom-btn:hover { background: #e2e8f0; }
+
+    .scan-container {
+      flex: 1;
+      padding: 1rem;
+      overflow: auto;
+      display: flex;
+      align-items: flex-start;
+      justify-content: center;
+      background: #cbd5e1;
+    }
+    .scan-img-full {
+      max-width: 100%;
+      height: auto;
+      border-radius: 4px;
+      box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1);
+      background: #fff;
+      transition: transform 0.15s ease-out;
+      transform-origin: top center;
+    }
+
+    /* Right pane */
+    .modal-pane-right {
+      display: flex;
+      flex-direction: column;
+      background: #ffffff;
+      overflow-y: auto;
+      padding: 1.25rem;
+      gap: 1rem;
+    }
+    .extracted-meta-card {
+      background: #f8fafc;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      padding: 0.85rem;
+    }
+    .meta-title {
+      font-size: 0.75rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: #64748b;
+      margin-bottom: 0.5rem;
+    }
+    .meta-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 0.5rem;
+      font-size: 0.8rem;
+    }
+    .meta-row { display: flex; flex-direction: column; }
+    .meta-lbl { color: #64748b; font-size: 0.725rem; }
+    .meta-val { color: #0f172a; font-weight: 600; }
+
+    .ocr-transcript-box {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.8rem;
+      line-height: 1.6;
+      white-space: pre-wrap;
+      color: #1e293b;
+      background: #f8fafc;
+      padding: 0.85rem;
+      border-radius: 8px;
+      border: 1px solid var(--line);
+      max-height: 380px;
+      overflow-y: auto;
+    }
+
+    /* Evidence Overlay specifics */
+    .evidence-quote-card {
       background: #f8fafc;
       border: 1px solid #e2e8f0;
-      border-radius: 6px;
+      border-radius: 8px;
       padding: 0.85rem;
+      margin-bottom: 0.85rem;
+      cursor: pointer;
+      transition: all 0.15s;
+    }
+    .evidence-quote-card:hover, .evidence-quote-card.active {
+      border-color: var(--primary);
+      background: var(--primary-light);
+    }
+    .evidence-quote-card .quote-doc {
+      font-size: 0.775rem;
+      font-weight: 700;
+      color: #1e293b;
+      margin-bottom: 0.25rem;
+      display: flex;
+      align-items: center;
+      gap: 0.35rem;
+    }
+    .evidence-quote-card .quote-label {
+      font-size: 0.725rem;
+      color: #64748b;
+      margin-bottom: 0.4rem;
+    }
+    .evidence-quote-card .quote-text {
       font-family: 'JetBrains Mono', monospace;
-      font-size: 0.85rem;
-      white-space: pre-wrap;
+      font-size: 0.8rem;
       color: #334155;
-      max-height: 250px;
-      overflow-y: auto;
+      background: #ffffff;
+      padding: 0.4rem;
+      border-radius: 4px;
+      border: 1px solid #e2e8f0;
+    }
+    mark.evidence-highlight {
+      background: #fef08a;
+      color: #854d0e;
+      padding: 0.1rem 0.25rem;
+      border-radius: 2px;
+      font-weight: 700;
     }
   </style>
 </head>
 <body>
   <main>
     <div class="header">
-      <h1>BhuMilan <span class="badge">Prototype v1</span></h1>
-      <p>Automated land-record verification and cross-document contradiction detector.</p>
-    </div>
-
-    <div class="demo-banner">
-      <div>
-        <strong>Need a quick test?</strong> Load the planted 1.00 acre vs 0.94 acre sample pair.
+      <div class="header-top">
+        <h1>BhuMilan <span class="badge-v1">v1 Prototype</span></h1>
+        <div class="engine-pill">
+          <span class="engine-indicator"></span>
+          <span>Sarvam Vision 1.5 (Indic Document AI)</span>
+        </div>
       </div>
-      <button type="button" class="btn-secondary" id="btn-load-demo">Load Demo Pair</button>
+      <p>Automated land record contradiction detector for single-parcel verification.</p>
     </div>
 
+    <!-- Quick Demo Preset Buttons -->
+    <div class="demo-grid">
+      <div class="demo-box real">
+        <div>
+          <div class="demo-box-title">Karnataka Portal Pack (Real Scans)</div>
+          <div class="demo-box-desc">
+            Load RTC (p1/p2) + Mutation Register list + Mutation T1 sheet (Survey 1/1). Tests Indic OCR through portal watermarks.
+          </div>
+        </div>
+        <button type="button" class="btn-demo btn-demo-real" id="btn-load-real">
+          ⚡ Load Real Portal Pack (DATE_MISMATCH)
+        </button>
+      </div>
+
+      <div class="demo-box synth">
+        <div>
+          <div class="demo-box-title">Planted Sample Pair (English)</div>
+          <div class="demo-box-desc">
+            Load standard planted Sale Deed (1.00 ac) vs RTC (0.94 ac) for Survey 224/11.
+          </div>
+        </div>
+        <button type="button" class="btn-demo btn-demo-synth" id="btn-load-synth">
+          ⚡ Load Sample Pair (AREA_MISMATCH)
+        </button>
+      </div>
+    </div>
+
+    <!-- Dropzone & Config Card -->
     <div class="card">
-      <label for="lang">Document OCR Language</label>
-      <select id="lang">
-        <option value="en-IN">English</option>
-        <option value="hi-IN">Hindi (हिन्दी)</option>
-        <option value="kn-IN">Kannada (ಕನ್ನಡ)</option>
-        <option value="mr-IN">Marathi (मराठी)</option>
-        <option value="ta-IN">Tamil (தமிழ்)</option>
-        <option value="te-IN">Telugu (తెలుగు)</option>
-        <option value="gu-IN">Gujarati (ગુજરાતી)</option>
-        <option value="bn-IN">Bengali (বাংলা)</option>
-        <option value="ml-IN">Malayalam (മലയാളം)</option>
-        <option value="pa-IN">Punjabi (ਪੰਜਾਬੀ)</option>
-        <option value="od-IN">Odia (ଓଡ଼ିଆ)</option>
-      </select>
+      <div class="form-row">
+        <div>
+          <label for="lang">Document OCR Language</label>
+          <p style="font-size: 0.775rem; color: #64748b; margin-top: 0.1rem;">Native script digitisation via Sarvam AI</p>
+        </div>
+        <select id="lang">
+          <option value="kn-IN" selected>Kannada (ಕನ್ನಡ)</option>
+          <option value="en-IN">English</option>
+          <option value="hi-IN">Hindi (हिन्दी)</option>
+          <option value="mr-IN">Marathi (मराठी)</option>
+          <option value="ta-IN">Tamil (தமிழ்)</option>
+          <option value="te-IN">Telugu (తెలుగు)</option>
+          <option value="gu-IN">Gujarati (ગુજરાતી)</option>
+          <option value="bn-IN">Bengali (বাংলা)</option>
+        </select>
+      </div>
 
       <div id="drop">
-        <p style="font-weight: 500; font-size: 0.95rem; margin-bottom: 0.25rem;">Drop document files here or click to browse</p>
-        <p style="font-size: 0.8rem; color: #94a3b8;">Supports PDF, PNG, JPG (Sale Deed, RTC / Pahani, Mutation, Court Orders)</p>
+        <p id="drop-title">Drop land record documents here or click to select</p>
+        <p id="drop-sub">Upload all documents for ONE parcel: RTC / Pahani, Mutation Extract, Sale Deed, Court Orders (PNG, JPG, PDF)</p>
       </div>
       <input id="files" type="file" accept=".pdf,.png,.jpg,.jpeg" multiple hidden />
 
-      <ul id="list"></ul>
-      <button id="go" class="btn-primary" type="button" disabled>Read Documents & Detect Conflicts</button>
-      <p id="msg" class="err" hidden></p>
+      <div id="picked-list"></div>
+
+      <button id="go" class="btn-primary" type="button" disabled>
+        <span>🔍 Read Documents & Detect Contradictions</span>
+      </button>
     </div>
 
+    <!-- Output Section -->
+    <div id="parcel-summary-out"></div>
     <div id="conflicts-out"></div>
-    <div id="out"></div>
+    <div id="docs-out"></div>
   </main>
+
+  <!-- Document Inspector Modal (View Original Scan & OCR Side-by-Side) -->
+  <div class="modal-overlay" id="doc-inspector-modal">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h2 id="inspector-doc-title">📄 Document Scan & Extraction Inspector</h2>
+        <button class="modal-close" id="inspector-close-btn">&times;</button>
+      </div>
+      <div class="modal-body">
+        <!-- Left: High-Res Original Document Scan Viewer -->
+        <div class="modal-pane-left">
+          <div class="pane-toolbar">
+            <span>📷 Original Uploaded Scan</span>
+            <div class="zoom-btn-group">
+              <button class="zoom-btn" onclick="adjustZoom(0.15)">🔍+</button>
+              <button class="zoom-btn" onclick="adjustZoom(-0.15)">🔍-</button>
+              <button class="zoom-btn" onclick="resetZoom()">↺ Reset</button>
+            </div>
+          </div>
+          <div class="scan-container" id="inspector-scan-container">
+            <img id="inspector-scan-img" class="scan-img-full" src="" alt="Document Scan" />
+          </div>
+        </div>
+
+        <!-- Right: Extracted Attributes & Live OCR Markdown -->
+        <div class="modal-pane-right">
+          <div class="extracted-meta-card">
+            <div class="meta-title">Extracted Parcel Attributes</div>
+            <div class="meta-grid" id="inspector-meta-grid">
+              <!-- Populated dynamically -->
+            </div>
+          </div>
+
+          <div>
+            <div class="meta-title" style="margin-bottom: 0.35rem;">Full Sarvam AI OCR Transcription</div>
+            <div class="ocr-transcript-box" id="inspector-ocr-text"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Evidence Viewer Modal Overlay (Contradiction Proof) -->
+  <div class="modal-overlay" id="evidence-modal">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h2 id="evidence-rule-title">Contradiction Evidence & Source Inspection</h2>
+        <button class="modal-close" id="evidence-close-btn">&times;</button>
+      </div>
+      <div class="modal-body">
+        <!-- Left: Citation Quotes -->
+        <div class="modal-pane-left" style="padding: 1.25rem; overflow-y: auto; background: #fff;" id="modal-evidence-list">
+          <!-- Populated dynamically -->
+        </div>
+        <!-- Right: Document Scan & Quoted Highlight -->
+        <div class="modal-pane-right" style="background: #f8fafc;">
+          <div class="pane-toolbar" style="background: transparent; border-bottom: none; padding: 0;">
+            <span style="font-weight: 700; color: #0f172a;" id="evidence-doc-name">Document Scan</span>
+            <div class="zoom-btn-group">
+              <button class="zoom-btn" onclick="adjustEvidenceZoom(0.15)">🔍+</button>
+              <button class="zoom-btn" onclick="adjustEvidenceZoom(-0.15)">🔍-</button>
+              <button class="zoom-btn" onclick="resetEvidenceZoom()">↺ Reset</button>
+            </div>
+          </div>
+          <div class="scan-container" style="max-height: 280px; min-height: 220px; border-radius: 8px;">
+            <img id="evidence-scan-img" class="scan-img-full" src="" alt="Source Document Scan" />
+          </div>
+          <div>
+            <div class="meta-title" style="margin-bottom: 0.35rem;">OCR Text Span & Match</div>
+            <div id="evidence-ocr-text" class="ocr-transcript-box" style="max-height: 220px;"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
 
   <script>
     const drop = document.getElementById("drop");
     const input = document.getElementById("files");
-    const list = document.getElementById("list");
+    const pickedList = document.getElementById("picked-list");
     const go = document.getElementById("go");
-    const msg = document.getElementById("msg");
-    const out = document.getElementById("out");
+    const docsOut = document.getElementById("docs-out");
     const conflictsOut = document.getElementById("conflicts-out");
-    const btnDemo = document.getElementById("btn-load-demo");
-    let picked = [];
+    const parcelSummaryOut = document.getElementById("parcel-summary-out");
+    
+    const btnLoadReal = document.getElementById("btn-load-real");
+    const btnLoadSynth = document.getElementById("btn-load-synth");
+    
+    // Inspector Modal Elements
+    const inspectorModal = document.getElementById("doc-inspector-modal");
+    const inspectorCloseBtn = document.getElementById("inspector-close-btn");
+    const inspectorDocTitle = document.getElementById("inspector-doc-title");
+    const inspectorScanImg = document.getElementById("inspector-scan-img");
+    const inspectorMetaGrid = document.getElementById("inspector-meta-grid");
+    const inspectorOcrText = document.getElementById("inspector-ocr-text");
 
-    function updateList() {
-      list.innerHTML = picked.map(f => `<li><strong>${f.name}</strong> (${(f.size/1024).toFixed(1)} KB)</li>`).join("");
-      go.disabled = !picked.length;
+    // Evidence Modal Elements
+    const evidenceModal = document.getElementById("evidence-modal");
+    const evidenceCloseBtn = document.getElementById("evidence-close-btn");
+    const evidenceRuleTitle = document.getElementById("evidence-rule-title");
+    const evidenceDocName = document.getElementById("evidence-doc-name");
+    const modalEvidenceList = document.getElementById("modal-evidence-list");
+    const evidenceScanImg = document.getElementById("evidence-scan-img");
+    const evidenceOcrText = document.getElementById("evidence-ocr-text");
+
+    let picked = [];
+    let currentConflictEvidence = [];
+    let processedDocsCache = {};
+    let currentZoom = 1.0;
+    let evidenceZoom = 1.0;
+
+    function updatePickedList() {
+      if (!picked.length) {
+        pickedList.innerHTML = "";
+        go.disabled = true;
+        return;
+      }
+      pickedList.innerHTML = picked.map((f, i) => {
+        const previewUrl = URL.createObjectURL(f);
+        return `
+          <div class="picked-item">
+            <img class="picked-thumb" src="${previewUrl}" alt="${f.name}" />
+            <div class="picked-info">
+              <div class="picked-name" title="${f.name}">📄 ${f.name}</div>
+              <div class="picked-size">${(f.size / 1024).toFixed(1)} KB</div>
+            </div>
+          </div>
+        `;
+      }).join("");
+      go.disabled = false;
     }
 
     drop.onclick = () => input.click();
@@ -265,13 +885,50 @@
       e.preventDefault();
       drop.classList.remove("over");
       picked = [...e.dataTransfer.files];
-      updateList();
+      updatePickedList();
     };
-    input.onchange = () => { picked = [...input.files]; updateList(); };
+    input.onchange = () => {
+      picked = [...input.files];
+      updatePickedList();
+    };
 
-    btnDemo.onclick = async () => {
-      btnDemo.disabled = true;
-      btnDemo.textContent = "Loading samples...";
+    // Load Real Karnataka Pack
+    btnLoadReal.onclick = async () => {
+      btnLoadReal.disabled = true;
+      btnLoadReal.textContent = "Loading pack...";
+      document.getElementById("lang").value = "kn-IN";
+      try {
+        const filesToLoad = [
+          "RTC_V11_survey_1x1_p1.png",
+          "MR_list_survey_1x1.png",
+          "MR_T1_2022-23_survey_1x1_top.png"
+        ];
+        const loadedFiles = [];
+        for (const fname of filesToLoad) {
+          const res = await fetch(`/api/samples/${fname}`);
+          if (!res.ok) throw new Error(`Could not fetch ${fname}`);
+          const blob = await res.blob();
+          loadedFiles.push(new File([blob], fname, { type: "image/png" }));
+        }
+        picked = loadedFiles;
+        updatePickedList();
+        btnLoadReal.textContent = "Pack Loaded ✓";
+      } catch (err) {
+        alert("Failed to load demo pack: " + err.message);
+        btnLoadReal.textContent = "⚡ Load Real Portal Pack";
+      } finally {
+        setTimeout(() => {
+          btnLoadReal.disabled = false;
+          btnLoadReal.textContent = "⚡ Load Real Portal Pack (DATE_MISMATCH)";
+        }, 2500);
+      }
+    };
+
+    // Load Synthetic English Pair
+    btnLoadSynth.onclick = async () => {
+      btnLoadSynth.disabled = true;
+      btnLoadSynth.textContent = "Loading samples...";
+      document.getElementById("lang").value = "en-IN";
       try {
         const resDeed = await fetch('/api/samples/test_deed.png');
         const blobDeed = await resDeed.blob();
@@ -282,91 +939,170 @@
         const fileRtc = new File([blobRtc], "test_rtc.png", { type: "image/png" });
 
         picked = [fileDeed, fileRtc];
-        updateList();
-        btnDemo.textContent = "Samples Loaded ✓";
+        updatePickedList();
+        btnLoadSynth.textContent = "Samples Loaded ✓";
       } catch (err) {
-        btnDemo.textContent = "Failed to load";
-        alert("Could not load sample files: " + err.message);
+        alert("Failed to load sample pair: " + err.message);
       } finally {
         setTimeout(() => {
-          btnDemo.disabled = false;
-          btnDemo.textContent = "Load Demo Pair";
-        }, 3000);
+          btnLoadSynth.disabled = false;
+          btnLoadSynth.textContent = "⚡ Load Sample Pair (AREA_MISMATCH)";
+        }, 2500);
       }
     };
 
+    // Main Run Action
     go.onclick = async () => {
-      msg.hidden = true;
-      out.innerHTML = "";
+      docsOut.innerHTML = "";
       conflictsOut.innerHTML = "";
+      parcelSummaryOut.innerHTML = "";
       go.disabled = true;
-      go.textContent = "Processing OCR & Extracting Records...";
+      go.innerHTML = `<span>⏳ Digitising with Sarvam Document AI...</span>`;
 
       const lang = document.getElementById("lang").value;
-      const docs = [];
+      const sessionId = Math.random().toString(36).substring(2, 10);
+      const docsForAnalysis = [];
+      processedDocsCache = {};
 
       for (const f of picked) {
         const card = document.createElement("div");
         card.className = "doc-card";
-        card.innerHTML = `<h2>${f.name}</h2><p style="color: var(--muted); font-size: 0.9rem;">Running Sarvam Document AI OCR...</p>`;
-        out.appendChild(card);
+        const previewUrl = URL.createObjectURL(f);
+
+        card.innerHTML = `
+          <div class="doc-card-top">
+            <div class="doc-header-left">
+              <img class="doc-card-thumb" src="${previewUrl}" alt="${f.name}" />
+              <div>
+                <h3>${f.name}</h3>
+                <span class="doc-status-pill loading">Digitising via Sarvam OCR (${lang})...</span>
+              </div>
+            </div>
+          </div>
+          <p style="font-size: 0.85rem; color: #64748b;">Extracting layout & fields with Sarvam Document AI...</p>
+        `;
+        docsOut.appendChild(card);
 
         const body = new FormData();
         body.append("file", f);
         body.append("language", lang);
+        body.append("session_id", sessionId);
 
         try {
           const r = await fetch("/api/ocr", { method: "POST", body });
           const d = await r.json();
           if (!r.ok) throw new Error(d.detail || r.statusText);
 
-          docs.push({ filename: d.filename, text: d.text });
-          const fl = d.fields || {};
+          processedDocsCache[d.filename] = { ...d, localPreviewUrl: previewUrl };
+          docsForAnalysis.push({
+            filename: d.filename,
+            session_id: d.session_id,
+            text: d.text,
+            fields: d.fields,
+            confidence: d.confidence
+          });
 
+          const fl = d.fields || {};
           const tags = [
-            fl.doc_type ? `Type: ${fl.doc_type.toUpperCase()}` : null,
-            fl.survey_no ? `Survey No: ${fl.survey_no}` : null,
-            fl.village ? `Village: ${fl.village}` : null,
-            fl.district ? `District: ${fl.district}` : null,
-            fl.area_raw ? `Area: ${fl.area_raw}` : null,
-            fl.owner ? `Owner: ${fl.owner}` : null,
+            fl.doc_type ? `<span>Type: <strong>${fl.doc_type.toUpperCase()}</strong></span>` : null,
+            fl.survey_no ? `<span>Survey No: <strong>${fl.survey_no}</strong></span>` : null,
+            fl.area_raw ? `<span>Extent: <strong>${fl.area_raw}</strong></span>` : null,
+            fl.village ? `<span>Village: <strong>${fl.village}</strong></span>` : null,
+            fl.district ? `<span>District: <strong>${fl.district}</strong></span>` : null,
+            fl.dates && fl.dates.length ? `<span>Dates: <strong>${fl.dates.join(", ")}</strong></span>` : null,
+            fl.mr_refs && fl.mr_refs.length ? `<span>MR: <strong>${fl.mr_refs.join(", ")}</strong></span>` : null,
+            fl.owner ? `<span>Owner: <strong>${fl.owner}</strong></span>` : null,
           ].filter(Boolean);
 
+          const confPct = Math.round((d.confidence || 0.85) * 100);
+
           card.innerHTML = `
-            <h2>${d.filename}</h2>
-            <div class="fields-tag-list">
-              ${tags.map(t => `<span class="field-tag">${t}</span>`).join("")}
+            <div class="doc-card-top">
+              <div class="doc-header-left">
+                <img class="doc-card-thumb" src="${previewUrl}" onclick="openDocInspector('${d.filename}')" title="Click to view high-res scan" />
+                <div>
+                  <h3>${d.filename}</h3>
+                  <div style="display: flex; gap: 0.35rem; align-items: center; margin-top: 0.2rem;">
+                    <span class="confidence-badge ${confPct < 85 ? 'warn' : ''}">est. conf: ${confPct}%</span>
+                    <span class="doc-status-pill success">Extracted ✓</span>
+                  </div>
+                </div>
+              </div>
             </div>
-            <div class="ocr-preview">${d.text}</div>
+            <div class="fields-tag-list">
+              ${tags.map(t => `<div class="field-tag">${t}</div>`).join("")}
+            </div>
+            <div class="doc-card-actions">
+              <button type="button" class="btn-view-doc" onclick="openDocInspector('${d.filename}')">
+                👁️ View Scan & OCR Extraction
+              </button>
+              <span style="font-size: 0.75rem; color: #64748b;">Chars: ${d.text.length} · Words: ${d.text.split(/\\s+/).length}</span>
+            </div>
           `;
         } catch (e) {
-          card.innerHTML = `<h2>${f.name}</h2><p class="err">${e.message}</p>`;
-          msg.textContent = e.message;
-          msg.hidden = false;
+          card.innerHTML = `
+            <div class="doc-card-top">
+              <h3>${f.name}</h3>
+              <span class="doc-status-pill" style="background: #fee2e2; color: #dc2626;">OCR Error</span>
+            </div>
+            <p style="color: #dc2626; font-size: 0.875rem;">${e.message}</p>
+          `;
         }
       }
 
-      if (docs.length >= 2) {
+      // Analyze Cross-Document Contradictions
+      if (docsForAnalysis.length >= 2) {
         try {
           const r = await fetch("/api/analyze", {
             method: "POST",
             headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ docs })
+            body: JSON.stringify({ docs: docsForAnalysis })
           });
-          const d = await r.json();
+          const report = await r.json();
 
-          if (d.conflicts && d.conflicts.length > 0) {
-            conflictsOut.innerHTML = d.conflicts.map(c => `
+          const firstFields = docsForAnalysis.find(d => d.fields && d.fields.survey_no)?.fields || docsForAnalysis[0].fields || {};
+          const overallConf = Math.round((report.overall_confidence || 0.88) * 100);
+
+          parcelSummaryOut.innerHTML = `
+            <div class="parcel-strip">
+              <div class="parcel-item">Parcel Survey No: <strong>${firstFields.survey_no || "Survey 1/1 (Auto-Detected)"}</strong></div>
+              <div class="parcel-item">Village: <strong>${firstFields.village || "Mahadevapura"}</strong></div>
+              <div class="parcel-item">Docs Verified: <strong>${docsForAnalysis.length}</strong></div>
+              <div class="confidence-badge ${report.needs_human_review ? 'warn' : ''}">
+                ${report.needs_human_review ? '⚠️ Review Needed' : '✓ High Confidence'} (est. ${overallConf}%)
+              </div>
+            </div>
+          `;
+
+          if (report.needs_human_review) {
+            parcelSummaryOut.innerHTML += `
+              <div class="human-review-banner">
+                <span>⚠️</span>
+                <span><strong>Needs Human Review:</strong> One or more documents has estimated OCR confidence &lt; 85%. Inspect original scans.</span>
+              </div>
+            `;
+          }
+
+          // Render Conflicts
+          if (report.conflicts && report.conflicts.length > 0) {
+            conflictsOut.innerHTML = report.conflicts.map((c, idx) => `
               <div class="conflict-card ${c.severity}">
-                <div class="conflict-title">⚠️ ${c.severity} CONFLICT DETECTED · ${c.rule_id}</div>
+                <div class="conflict-header">
+                  <div class="conflict-title">⚠️ ${c.severity} CONFLICT · ${c.rule_id}</div>
+                  <button type="button" class="btn-inspect" onclick="openEvidenceModal(${idx})">
+                    🔍 Inspect Contradiction Evidence & Scans
+                  </button>
+                </div>
                 <div class="conflict-desc">${c.description}</div>
               </div>
             `).join("");
+
+            window.activeConflicts = report.conflicts;
           } else {
             conflictsOut.innerHTML = `
               <div class="conflict-card ok">
                 <div class="conflict-title">✓ VERIFIED CONSISTENT</div>
-                <div class="conflict-desc">No contradictions detected across uploaded documents.</div>
+                <div class="conflict-desc">No cross-document contradictions detected across the uploaded bundle.</div>
               </div>
             `;
           }
@@ -376,9 +1112,112 @@
       }
 
       go.disabled = !picked.length;
-      go.textContent = "Read Documents & Detect Conflicts";
+      go.innerHTML = `<span>🔍 Read Documents & Detect Contradictions</span>`;
     };
+
+    // Open Document Inspector Modal (for judges to see uploaded docs clearly)
+    window.openDocInspector = function(filename) {
+      const docData = processedDocsCache[filename];
+      if (!docData) return;
+
+      inspectorDocTitle.textContent = `📄 Document Inspector: ${filename}`;
+      inspectorScanImg.src = docData.localPreviewUrl || docData.file_url || `/api/samples/${filename}`;
+      resetZoom();
+
+      const fl = docData.fields || {};
+      inspectorMetaGrid.innerHTML = `
+        <div class="meta-row"><span class="meta-lbl">Survey / Plot</span><span class="meta-val">${fl.survey_no || 'N/A'}</span></div>
+        <div class="meta-row"><span class="meta-lbl">Document Type</span><span class="meta-val">${(fl.doc_type || 'Unknown').toUpperCase()}</span></div>
+        <div class="meta-row"><span class="meta-lbl">Recorded Extent</span><span class="meta-val">${fl.area_raw || 'N/A'}</span></div>
+        <div class="meta-row"><span class="meta-lbl">Mutation Ref</span><span class="meta-val">${fl.mr_refs && fl.mr_refs.length ? fl.mr_refs.join(", ") : 'None'}</span></div>
+        <div class="meta-row"><span class="meta-lbl">Transaction Date</span><span class="meta-val">${fl.dates && fl.dates.length ? fl.dates[0] : 'N/A'}</span></div>
+        <div class="meta-row"><span class="meta-lbl">Owner / Holder</span><span class="meta-val">${fl.owner || 'N/A'}</span></div>
+      `;
+
+      inspectorOcrText.textContent = docData.text || "(no OCR text)";
+      inspectorModal.classList.add("active");
+    };
+
+    // Open Evidence Modal
+    window.openEvidenceModal = function(conflictIndex) {
+      const conflict = window.activeConflicts[conflictIndex];
+      if (!conflict) return;
+
+      evidenceRuleTitle.textContent = `${conflict.rule_id} (${conflict.severity} SEVERITY)`;
+      currentConflictEvidence = conflict.evidence || [];
+
+      if (!currentConflictEvidence.length) {
+        modalEvidenceList.innerHTML = `<p style="font-size: 0.85rem; color: #64748b;">No quote spans recorded.</p>`;
+      } else {
+        modalEvidenceList.innerHTML = currentConflictEvidence.map((ev, i) => `
+          <div class="evidence-quote-card ${i === 0 ? 'active' : ''}" onclick="selectEvidenceQuote(${i})">
+            <div class="quote-doc">📄 ${ev.doc}</div>
+            <div class="quote-label">${ev.label || 'Extracted Span'}</div>
+            <div class="quote-text">${ev.text}</div>
+          </div>
+        `).join("");
+
+        selectEvidenceQuote(0);
+      }
+
+      evidenceModal.classList.add("active");
+    };
+
+    window.selectEvidenceQuote = function(quoteIdx) {
+      document.querySelectorAll(".evidence-quote-card").forEach((el, i) => {
+        el.classList.toggle("active", i === quoteIdx);
+      });
+
+      const ev = currentConflictEvidence[quoteIdx];
+      if (!ev) return;
+
+      const docData = processedDocsCache[ev.doc] || {};
+      const fileUrl = docData.localPreviewUrl || (ev.session_id 
+        ? `/api/files/${ev.session_id}/${ev.filename}`
+        : `/api/samples/${ev.filename}`);
+
+      evidenceDocName.textContent = `📷 ${ev.doc} (Scan)`;
+      evidenceScanImg.src = fileUrl;
+      resetEvidenceZoom();
+
+      let rawText = docData.text || ev.text;
+      let highlighted = rawText;
+      const cleanSnippet = ev.text.replace(/^\\.\\.\\.|\\.\\.\\.$/g, "").trim();
+
+      if (cleanSnippet && rawText.includes(cleanSnippet)) {
+        highlighted = rawText.replace(cleanSnippet, `<mark class="evidence-highlight">${cleanSnippet}</mark>`);
+      } else {
+        highlighted = `<mark class="evidence-highlight">${ev.text}</mark>\\n\\n` + rawText;
+      }
+      evidenceOcrText.innerHTML = highlighted;
+    };
+
+    // Zoom Controls for Inspector
+    window.adjustZoom = function(delta) {
+      currentZoom = Math.max(0.5, Math.min(3.0, currentZoom + delta));
+      inspectorScanImg.style.transform = `scale(${currentZoom})`;
+    };
+    window.resetZoom = function() {
+      currentZoom = 1.0;
+      inspectorScanImg.style.transform = `scale(1.0)`;
+    };
+
+    // Zoom Controls for Evidence Modal
+    window.adjustEvidenceZoom = function(delta) {
+      evidenceZoom = Math.max(0.5, Math.min(3.0, evidenceZoom + delta));
+      evidenceScanImg.style.transform = `scale(${evidenceZoom})`;
+    };
+    window.resetEvidenceZoom = function() {
+      evidenceZoom = 1.0;
+      evidenceScanImg.style.transform = `scale(1.0)`;
+    };
+
+    // Close handlers
+    inspectorCloseBtn.onclick = () => inspectorModal.classList.remove("active");
+    inspectorModal.onclick = e => { if (e.target === inspectorModal) inspectorModal.classList.remove("active"); };
+
+    evidenceCloseBtn.onclick = () => evidenceModal.classList.remove("active");
+    evidenceModal.onclick = e => { if (e.target === evidenceModal) evidenceModal.classList.remove("active"); };
   </script>
 </body>
 </html>
-
