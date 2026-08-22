@@ -23,12 +23,18 @@
     .err { color: #991b1b; font-size: .9rem; }
     .doc h2 { font-size: 1rem; margin: 0 0 .5rem; }
     .doc pre { white-space: pre-wrap; font: 14px/1.4 ui-monospace, monospace; margin: 0; }
+    .fields { font-size: .9rem; color: var(--muted); margin: 0 0 .5rem; }
+    .HIGH { border-left: 4px solid #991b1b; }
+    .MEDIUM { border-left: 4px solid #b45309; }
+    .LOW { border-left: 4px solid #78716c; }
+    .ok { border-left: 4px solid var(--go); }
+    .sev { font-size: .75rem; font-weight: 600; letter-spacing: .04em; }
   </style>
 </head>
 <body>
   <main>
     <h1>BhuMilan</h1>
-    <p class="lead">Upload every paper for one plot. We read them.</p>
+    <p class="lead">Upload every paper for one plot. We read them and flag contradictions.</p>
 
     <div class="card">
       <label for="lang">Document language</label>
@@ -82,6 +88,7 @@
       out.innerHTML = "";
       go.disabled = true;
       const lang = document.getElementById("lang").value;
+      const docs = [];
       for (const f of picked) {
         const card = document.createElement("div");
         card.className = "card doc";
@@ -94,12 +101,25 @@
           const r = await fetch("/api/ocr", { method: "POST", body });
           const d = await r.json();
           if (!r.ok) throw new Error(d.detail || r.statusText);
-          card.innerHTML = `<h2>${d.filename}</h2><pre>${d.text}</pre>`;
+          docs.push({ filename: d.filename, text: d.text });
+          const fl = d.fields || {};
+          card.innerHTML = `<h2>${d.filename}</h2><p class="fields">${[fl.doc_type, fl.survey_no, fl.village, fl.area_raw, fl.owner].filter(Boolean).join(" · ")}</p><pre>${d.text}</pre>`;
         } catch (e) {
           card.innerHTML = `<h2>${f.name}</h2><p class="err">${e.message}</p>`;
           msg.textContent = e.message;
           msg.hidden = false;
         }
+      }
+      if (docs.length >= 2) {
+        const r = await fetch("/api/analyze", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ docs }) });
+        const d = await r.json();
+        const box = document.createElement("div");
+        if (d.conflicts && d.conflicts.length) {
+          box.innerHTML = d.conflicts.map(c => `<div class="card ${c.severity}"><div class="sev">${c.severity} · ${c.rule_id}</div><p>${c.description}</p></div>`).join("");
+        } else {
+          box.innerHTML = `<div class="card ok"><div class="sev">OK</div><p>No contradictions found in these documents.</p></div>`;
+        }
+        out.prepend(box);
       }
       go.disabled = !picked.length;
     };

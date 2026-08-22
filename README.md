@@ -1,8 +1,6 @@
 # BhuMilan
 
-Land records about the same plot often disagree — the deed says 1 acre, the map says 0.94, and a court case sits unnoticed. BhuMilan reads every document for one parcel and will flag those contradictions.
-
-**This prototype:** upload documents → Sarvam OCR reads them → you see the text.
+Land records about the same plot often disagree — the deed says 1 acre, the map says 0.94, and a court case sits unnoticed. BhuMilan reads every document for one parcel and flags those contradictions.
 
 ## Problem
 
@@ -10,44 +8,53 @@ Farmers and officials check land papers one at a time. Conflicts surface years l
 
 ## Solution
 
-1. **Read** — OCR (Sarvam Vision) turns scans/PDFs into text
-2. **Join** — match the same plot and people across files *(next)*
-3. **Flag** — list exact contradictions with quotes *(next)*
+1. **Read** — Sarvam OCR turns scans/PDFs into text
+2. **Join** — pull survey no, owner, village, area from that text
+3. **Flag** — report where the papers contradict each other
 
 ## What's working
 
-- Upload PDF / JPG / PNG
-- OCR in Indian languages (Hindi, Kannada, Marathi, Tamil, English, …)
-- Simple web page, runs on your laptop
+- Upload PDF / JPG / PNG (one plot, many files)
+- OCR in Indian languages
+- Extract survey number, owner, village, area
+- Flag `AREA_MISMATCH`, `OWNER_DISAGREEMENT`, `SURVEY_NO_CONFLICT`
+- Single web page, laptop only
 
 ## Tech
 
-Python, FastAPI, one HTML page, [Sarvam Document AI](https://docs.sarvam.ai/api/api-guides-tutorials/document-intelligence/overview)
+Python, FastAPI, one HTML file, [Sarvam Document AI](https://docs.sarvam.ai/api/api-guides-tutorials/document-intelligence/overview)
 
 ## Setup
 
-1. Get an API key: [dashboard.sarvam.ai](https://dashboard.sarvam.ai)
-2. Copy `.env.example` to `.env` and paste the key as `SARVAM_API_KEY=...`
+1. Get a key at [dashboard.sarvam.ai](https://dashboard.sarvam.ai)
+2. Copy `.env.example` to `.env` → `SARVAM_API_KEY=...`
 3. `pip install -r requirements.txt`
 4. `python app.py`
 5. Open http://127.0.0.1:8000
 
-## Sample documents
+## Demo
 
-Drop files for **one parcel** into `samples/` (sale deed, RTC/pahani, mutation, court order — PDF or image).
+`samples/` has a planted pair for the same plot:
 
-Then open the UI, upload those files, pick the document language, and click **Read documents**.
+| File | What it says |
+|---|---|
+| `test_deed.png` | Survey 224/11 · 1.00 acre · Rama Gowda |
+| `test_rtc.png` | Survey 224/11 · 0.94 acre · Rama Gowda |
+
+Upload both (language: English) → should fire **AREA_MISMATCH**.
+
+Swap in your own deed / RTC / mutation / court order for a real case.
 
 ## Layout
 
 ```
 bhumilan/
   README.md
-  app.py              # server + OCR
+  app.py              # OCR + extract + flags
   requirements.txt
-  .env.example        # SARVAM_API_KEY=
-  ui/index.html       # the web page
-  samples/            # your case documents go here
+  .env.example
+  ui/index.html
+  samples/            # case documents
 ```
 
-No deploy needed. Laptop only.
+No deploy needed.

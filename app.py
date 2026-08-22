@@ -1,7 +1,9 @@
 import io
 import os
+import re
 import time
 import zipfile
+from itertools import combinations
 from pathlib import Path
 
 import urllib.request
@@ -9,6 +11,7 @@ from dotenv import load_dotenv
 from fastapi import FastAPI, File, Form, HTTPException, UploadFile
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse
+from pydantic import BaseModel
 from sarvamai import SarvamAI
 from sarvamai.core.api_error import ApiError
 
@@ -18,8 +21,107 @@ UI = Path(__file__).parent / "ui" / "index.html"
 MAX = 20 * 1024 * 1024
 TERMINAL = {"completed", "partially_completed", "failed", "rejected"}
 
+ACRE_M2 = 4046.8564224
+
 app = FastAPI(title="BhuMilan")
 app.add_middleware(CORSMiddleware, allow_origins=["*"], allow_methods=["*"], allow_headers=["*"])
+
+
+class DocIn(BaseModel):
+    filename: str
+    text: str
+
+
+class AnalyzeIn(BaseModel):
+    docs: list[DocIn]
+
+
+def _norm(s: str | None) -> str:
+    return re.sub(r"\s+", "", (s or "")).lower()
+
+
+def parse(text: str) -> dict:
+    area_m2, area_raw = None, None
+    m = re.search(
+        r"(\d+(?:\.\d+)?)\s*(acres?|ac\b|hectares?|ha\b|guntas?|sq\.?\s*ft|square\s*feet|sq\.?\s*m|square\s*met(?:er|re)s?)",
+        text,
+        re.I,
+    )
+    if m:
+        area_raw = m.group(0)
+        v, u = float(m.group(1)), m.group(2).lower()
+        if u.startswith("ac"):
+            area_m2 = v * ACRE_M2
+        elif u.startswith("ha") or u.startswith("hect"):
+            area_m2 = v * 10000
+        elif u.startswith("gunta"):
+            area_m2 = v * (ACRE_M2 / 40)
+        elif "ft" in u or "feet" in u:
+            area_m2 = v * 0.09290304
+        else:
+            area_m2 = v
+    sy = re.search(r"(?:sy\.?\s*no\.?|survey\s*(?:no\.?|number)|khasra)\s*[:.\-]?\s*([A-Za-z0-9]+(?:\s*/\s*[A-Za-z0-9]+)?)", text, re.I)
+    village = re.search(r"village\s*[:\-]\s*([^\n|]+)", text, re.I)
+    district = re.search(r"district\s*[:\-]\s*([^\n|]+)", text, re.I)
+    owner = re.search(r"(?:owner|holder|vendee|purchaser)\s*[:\-]\s*([^\n|]+)", text, re.I)
+    t = text.lower()
+    if "mutation" in t:
+        doc_type = "mutation"
+    elif "rtc" in t or "pahani" in t:
+        doc_type = "ror"
+    elif "court" in t or "judgment" in t:
+        doc_type = "court_order"
+    elif "deed" in t:
+        doc_type = "deed"
+    else:
+        doc_type = "unknown"
+    return {
+        "survey_no": sy.group(1).replace(" ", "") if sy else None,
+        "village": village.group(1).strip() if village else None,
+        "district": district.group(1).strip() if district else None,
+        "owner": owner.group(1).strip() if owner else None,
+        "area_raw": area_raw,
+        "area_m2": area_m2,
+        "doc_type": doc_type,
+    }
+
+
+def _names(s: str | None) -> set[str]:
+    if not s:
+        return set()
+    s = re.sub(r"\b(shri|smt|sri|mr|mrs|ms)\.?\s+", "", s, flags=re.I)
+    return {p.strip().lower() for p in re.split(r"[,&]| and ", s) if p.strip()}
+
+
+def flag(docs: list[dict]) -> list[dict]:
+    out = []
+    for a, b in combinations(docs, 2):
+        fa, fb = a["fields"], b["fields"]
+        same = bool(fa["survey_no"] and fb["survey_no"] and _norm(fa["survey_no"]) == _norm(fb["survey_no"]))
+        if fa["survey_no"] and fb["survey_no"] and _norm(fa["survey_no"]) != _norm(fb["survey_no"]):
+            out.append({
+                "rule_id": "SURVEY_NO_CONFLICT",
+                "severity": "MEDIUM",
+                "description": f'{a["filename"]} has {fa["survey_no"]}; {b["filename"]} has {fb["survey_no"]}',
+                "docs": [a["filename"], b["filename"]],
+            })
+        if same and fa["area_m2"] and fb["area_m2"]:
+            delta = abs(fa["area_m2"] - fb["area_m2"]) / min(fa["area_m2"], fb["area_m2"])
+            if delta > 0.05:
+                out.append({
+                    "rule_id": "AREA_MISMATCH",
+                    "severity": "HIGH",
+                    "description": f'{a["filename"]} says {fa["area_raw"]}; {b["filename"]} says {fb["area_raw"]} - {delta:.0%} apart',
+                    "docs": [a["filename"], b["filename"]],
+                })
+        if same and fa["owner"] and fb["owner"] and not (_names(fa["owner"]) & _names(fb["owner"])):
+            out.append({
+                "rule_id": "OWNER_DISAGREEMENT",
+                "severity": "HIGH",
+                "description": f'{a["filename"]} names {fa["owner"]}; {b["filename"]} names {fb["owner"]}',
+                "docs": [a["filename"], b["filename"]],
+            })
+    return out
 
 
 def _mime(name: str, fallback: str) -> str:
@@ -98,7 +200,13 @@ async def ocr(file: UploadFile = File(...), language: str = Form("en-IN")):
         raise HTTPException(400, detail="file over 20MB")
     name = file.filename or "document"
     text = digitise(data, name, _mime(name, file.content_type or ""), language)
-    return {"filename": name, "text": text}
+    return {"filename": name, "text": text, "fields": parse(text)}
+
+
+@app.post("/api/analyze")
+def analyze(body: AnalyzeIn):
+    docs = [{"filename": d.filename, "text": d.text, "fields": parse(d.text)} for d in body.docs]
+    return {"docs": docs, "conflicts": flag(docs)}
 
 
 if __name__ == "__main__":
